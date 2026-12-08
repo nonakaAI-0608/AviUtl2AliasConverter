@@ -17,7 +17,11 @@ try:
 except ImportError:
     HAS_DND = False
 
-APP_DIR = os.path.dirname(os.path.abspath(__file__))
+# EXE 版（PyInstaller）では EXE と同じフォルダに設定を置く
+if getattr(sys, "frozen", False):
+    APP_DIR = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    APP_DIR = os.path.dirname(os.path.abspath(__file__))
 INI = os.path.join(APP_DIR, "alias_converter.ini")
 DEFAULT_OUT = os.path.join(ac.DEFAULT_AVIUTL2_DATA, "Alias", "初代から変換")
 

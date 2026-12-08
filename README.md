@@ -4,12 +4,16 @@
 
 ## 必要なもの
 - Windows 10 / 11
-- Python 3.10 以降（python.org 版、Python Launcher を含める）
-- （任意）ドラッグ＆ドロップ用の [tkinterdnd2](https://pypi.org/project/tkinterdnd2/)：`py -3 -m pip install -r requirements.txt`
 - 初代 AviUtl と AviUtl2 がインストールされていること（スクリプトの項目の対応付けに、それぞれのスクリプトフォルダや AviUtl2 の設定ファイルを読みます）
+- ソース版のみ：Python 3.10 以降（python.org 版、Python Launcher を含める）と、ドラッグ＆ドロップ用の [tkinterdnd2](https://pypi.org/project/tkinterdnd2/)（任意）：`py -3 -m pip install -r requirements.txt`
 
 ## インストール
-1. リリースの ZIP をダウンロードして展開するか、`git clone` します。
+### EXE 版（おすすめ・Python 不要）
+1. [リリース](https://github.com/nonakaAI-0608/AviUtl2AliasConverter/releases/latest) から `AviUtl2AliasConverter_vX.Y.Z_exe.zip` をダウンロードして展開します。
+2. フォルダの中の `AviUtl2AliasConverter.exe` をダブルクリックします（`_internal` フォルダも必要です）。
+
+### ソース版
+1. リリースの `AviUtl2AliasConverter_vX.Y.Z.zip` をダウンロードして展開するか、`git clone` します。
 2. `起動.bat` をダブルクリックします。
 
 ## 使い方
