@@ -63,6 +63,7 @@ class App:
         self.v_av2d = tk.StringVar(value=g("aviutl2_data", ac.DEFAULT_AVIUTL2_DATA))
         self.v_av2p = tk.StringVar(value=g("aviutl2_prog", ac.DEFAULT_AVIUTL2_PROG))
         self.files = []
+        self.done = set()  # 変換済み（次の「変換する」では飛ばす）
         self.converter = None
         self.converter_key = None
         self._build()
@@ -75,10 +76,12 @@ class App:
         ttk.Button(top, text="ファイルを追加", command=self.add_files).pack(side="left")
         ttk.Button(top, text="フォルダを追加", command=self.add_folder).pack(side="left", padx=4)
         ttk.Button(top, text="一覧をクリア", command=self.clear).pack(side="left")
+        ttk.Button(top, text="処理済みを一覧から消す", command=self.remove_done).pack(side="left", padx=4)
         self.btn_run = ttk.Button(top, text="変換する", command=self.run)
         self.btn_run.pack(side="right")
 
-        lf = ttk.LabelFrame(self.root, text="変換するファイル（ここに .exa / .exo やフォルダをドラッグ＆ドロップ）")
+        lf = ttk.LabelFrame(self.root, text="変換するファイル（ここに .exa / .exo やフォルダをドラッグ＆ドロップ。"
+                                            "【処理済み】は次の変換で飛ばします。Del で一覧から削除）")
         lf.pack(fill="both", expand=False, **pad)
         self.lst = tk.Listbox(lf, height=8, selectmode="extended")
         self.lst.pack(fill="both", expand=True, padx=4, pady=4)
@@ -158,12 +161,31 @@ class App:
 
     def clear(self):
         self.files = []
+        self.done.clear()
         self.lst.delete(0, "end")
 
     def remove_selected(self):
         for i in reversed(self.lst.curselection()):
             self.lst.delete(i)
+            self.done.discard(self.files[i])
             del self.files[i]
+
+    def remove_done(self):
+        for i in reversed(range(len(self.files))):
+            if self.files[i] in self.done:
+                self.lst.delete(i)
+                del self.files[i]
+        self.done.clear()
+
+    def mark_done(self, f):
+        """一覧の表示を【処理済み】（灰色）にする。"""
+        if f not in self.files:
+            return
+        self.done.add(f)
+        i = self.files.index(f)
+        self.lst.delete(i)
+        self.lst.insert(i, "【処理済み】" + f)
+        self.lst.itemconfig(i, foreground="#808080")
 
     def save_cfg(self):
         self.cfg["settings"] = {
@@ -179,6 +201,10 @@ class App:
     def run(self):
         if not self.files:
             messagebox.showinfo("変換", "変換するファイルを追加してください。")
+            return
+        if all(f in self.done for f in self.files):
+            messagebox.showinfo("変換", "一覧のファイルはすべて処理済みです。\n"
+                                "もう一度変換する場合は、一覧から消して追加し直してください。")
             return
         self.save_cfg()
         self.btn_run.state(["disabled"])
@@ -199,7 +225,9 @@ class App:
             if out_dir:
                 os.makedirs(out_dir, exist_ok=True)
             ok = 0
-            for f in list(self.files):
+            todo = [f for f in self.files if f not in self.done]
+            skipped = len(self.files) - len(todo)
+            for f in todo:
                 try:
                     kind, text, logs = self.converter.convert_file(f, self.v_force_effect.get())
                     if not text.strip():
@@ -210,12 +238,14 @@ class App:
                         dst = unique_path(dst)
                     ac.write_output(dst, text)
                     ok += 1
+                    self.root.after(0, lambda f=f: self.mark_done(f))
                     ui("○ %s → %s" % (os.path.basename(f), dst), "ok")
                     for l in dict.fromkeys(logs):
                         ui("    ! " + l, "warn")
                 except Exception as ex:  # 1件の失敗で止めない
                     ui("× %s : %s" % (os.path.basename(f), ex), "err")
-            ui("完了：%d / %d 件を変換しました" % (ok, len(self.files)))
+            ui("完了：%d / %d 件を変換しました%s" % (
+                ok, len(todo), "（処理済み %d 件は飛ばしました）" % skipped if skipped else ""))
         finally:
             self.root.after(0, lambda: self.btn_run.state(["!disabled"]))
 
