@@ -1,0 +1,6 @@
+# Python
+__pycache__/
+*.pyc
+
+# 個人の設定
+alias_converter.ini
