@@ -10,6 +10,7 @@ from tkinter import ttk, filedialog, messagebox
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import alias_core as ac  # noqa: E402
+import soft_theme  # noqa: E402
 
 try:
     from tkinterdnd2 import TkinterDnD, DND_FILES
@@ -23,6 +24,7 @@ if getattr(sys, "frozen", False):
 else:
     APP_DIR = os.path.dirname(os.path.abspath(__file__))
 INI = os.path.join(APP_DIR, "alias_converter.ini")
+COLOR_OK, COLOR_WARN, COLOR_ERR = "#4F7A3F", "#B0701C", "#B3362B"
 DEFAULT_OUT = os.path.join(ac.DEFAULT_AVIUTL2_DATA, "Alias", "初代から変換")
 
 
@@ -51,7 +53,6 @@ class App:
     def __init__(self, root):
         self.root = root
         root.title("AviUtl エイリアス変換（exa/exo → effect/object）")
-        root.geometry("900x620")
         self.cfg = configparser.ConfigParser()
         self.cfg.read(INI, encoding="utf-8")
         g = lambda k, d: self.cfg.get("settings", k, fallback=d)
@@ -67,23 +68,31 @@ class App:
         self.converter = None
         self.converter_key = None
         self._build()
+        # 全部が見える大きさで開き、それより小さくできないようにする
+        root.update_idletasks()
+        w, h = max(900, root.winfo_reqwidth()), root.winfo_reqheight()
+        root.geometry("%dx%d" % (w, h))
+        root.minsize(root.winfo_reqwidth(), h)
 
     # ---- 画面 ----------------------------------------------------------------
     def _build(self):
-        pad = dict(padx=6, pady=3)
+        pad = dict(padx=12, pady=3)
+        soft_theme.header(self.root, "AviUtl エイリアス変換",
+                          "初代 AviUtl の .exa / .exo を、AviUtl2 の .effect / .object に変換します。"
+                          ).pack(fill="x", padx=12, pady=(10, 6))
         top = ttk.Frame(self.root)
         top.pack(fill="x", **pad)
         ttk.Button(top, text="ファイルを追加", command=self.add_files).pack(side="left")
         ttk.Button(top, text="フォルダを追加", command=self.add_folder).pack(side="left", padx=4)
         ttk.Button(top, text="一覧をクリア", command=self.clear).pack(side="left")
         ttk.Button(top, text="処理済みを一覧から消す", command=self.remove_done).pack(side="left", padx=4)
-        self.btn_run = ttk.Button(top, text="変換する", command=self.run)
+        self.btn_run = ttk.Button(top, text="変換する", command=self.run, style="Accent.TButton")
         self.btn_run.pack(side="right")
 
         lf = ttk.LabelFrame(self.root, text="変換するファイル（ここに .exa / .exo やフォルダをドラッグ＆ドロップ。"
                                             "【処理済み】は次の変換で飛ばします。Del で一覧から削除）")
         lf.pack(fill="both", expand=False, **pad)
-        self.lst = tk.Listbox(lf, height=8, selectmode="extended")
+        self.lst = tk.Listbox(lf, height=6, selectmode="extended")
         self.lst.pack(fill="both", expand=True, padx=4, pady=4)
         self.lst.bind("<Delete>", lambda e: self.remove_selected())
         if HAS_DND:
@@ -118,14 +127,15 @@ class App:
 
         lg = ttk.LabelFrame(self.root, text="結果")
         lg.pack(fill="both", expand=True, **pad)
-        self.txt = tk.Text(lg, height=12, wrap="none")
+        self.txt = tk.Text(lg, height=6, wrap="none")
         sb = ttk.Scrollbar(lg, command=self.txt.yview)
         self.txt.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
         self.txt.pack(fill="both", expand=True)
-        self.txt.tag_configure("warn", foreground="#b05000")
-        self.txt.tag_configure("ok", foreground="#006000")
-        self.txt.tag_configure("err", foreground="#c00000")
+        # 成功・注意・失敗（テーマの暖色になじむ色。見分けは付くまま）
+        self.txt.tag_configure("warn", foreground=COLOR_WARN)
+        self.txt.tag_configure("ok", foreground=COLOR_OK)
+        self.txt.tag_configure("err", foreground=COLOR_ERR)
         if not HAS_DND:
             self.log("※ tkinterdnd2 が無いためドラッグ＆ドロップは使えません（pip install tkinterdnd2）", "warn")
 
@@ -185,7 +195,7 @@ class App:
         i = self.files.index(f)
         self.lst.delete(i)
         self.lst.insert(i, "【処理済み】" + f)
-        self.lst.itemconfig(i, foreground="#808080")
+        self.lst.itemconfig(i, foreground=soft_theme.MUTED)
 
     def save_cfg(self):
         self.cfg["settings"] = {
@@ -267,6 +277,7 @@ def main():
         cli(sys.argv[2:])
         return
     root = TkinterDnD.Tk() if HAS_DND else tk.Tk()
+    soft_theme.apply(root)
     app = App(root)
     if len(sys.argv) > 1:
         app.add_paths(sys.argv[1:])

@@ -13,7 +13,7 @@
 2. フォルダの中の `AviUtl2AliasConverter.exe` をダブルクリックします（`_internal` フォルダも必要です）。
 
 ### ソース版
-1. リリースの `AviUtl2AliasConverter_vX.Y.Z.zip` をダウンロードして展開するか、`git clone` します。
+1. リリースの「Source code (zip)」をダウンロードして展開するか、`git clone` します。
 2. `起動.bat` をダブルクリックします。
 
 ## 使い方
